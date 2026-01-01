@@ -1,0 +1,156 @@
+# =============================================================================
+# Unified Pipeline Configuration
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Paths
+# -----------------------------------------------------------------------------
+paths:
+  image_library: "./image_library"
+  output_dir: "./output"
+  temp_dir: "./temp"
+  scraped_images: "./scraped_images"
+
+# -----------------------------------------------------------------------------
+# API Keys (override with environment variables)
+# -----------------------------------------------------------------------------
+api_keys:
+  anthropic: ${ANTHROPIC_API_KEY}
+  google: ${GOOGLE_API_KEY}
+  perplexity: ${PERPLEXITY_API_KEY}
+
+# -----------------------------------------------------------------------------
+# LLM Models
+# -----------------------------------------------------------------------------
+models:
+  perplexity: "llama-3.1-sonar-large-128k-online"
+  gemini: "gemini-1.5-pro"
+  claude: "claude-sonnet-4-20250514"
+  biomedclip: "microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224"
+
+# -----------------------------------------------------------------------------
+# Scraper Settings
+# -----------------------------------------------------------------------------
+scraper:
+  page_concurrency: 4
+  download_concurrency: 10
+  model_concurrency: 3
+  min_image_size: 20000  # bytes
+  headless: true
+  timeout: 45000  # ms
+  
+  # Source priorities (higher = more trustworthy)
+  source_credibility:
+    neurosurgicalatlas: 1.0
+    rhoton_collection: 0.95
+    sketchfab: 0.85
+    pmc: 0.90
+    radiopaedia: 0.88
+    google: 0.50
+    bing: 0.50
+    ddg: 0.50
+    web: 0.40
+
+# -----------------------------------------------------------------------------
+# Image Library Settings
+# -----------------------------------------------------------------------------
+library:
+  # Pre-build settings
+  build:
+    scrape_atlas: true
+    scrape_rhoton: true
+    scrape_sketchfab: true
+    sketchfab_max: 200
+    pmc_topics:
+      - "circle of willis anatomy"
+      - "transsphenoidal approach"
+      - "pterional craniotomy"
+      - "cerebral aneurysm microsurgery"
+      - "skull base surgical anatomy"
+      - "anterior cervical discectomy"
+      - "lumbar microdiscectomy"
+      - "cavernous sinus anatomy"
+      - "posterior fossa anatomy"
+      - "sylvian fissure dissection"
+  
+  # Index settings
+  index:
+    embedding_dim: 512
+    similarity_metric: "cosine"
+    cache_embeddings: true
+
+# -----------------------------------------------------------------------------
+# Matching Settings
+# -----------------------------------------------------------------------------
+matching:
+  # Scoring weights (must sum to 1.0)
+  weights:
+    semantic_similarity: 0.25
+    landmark_overlap: 0.20
+    anatomical_region: 0.15
+    source_credibility: 0.15
+    image_quality: 0.10
+    instrument_visibility: 0.10
+    is_3d_model: 0.05
+  
+  # Thresholds
+  min_similarity: 0.3
+  min_quality_score: 0.5
+  images_per_substep: 3
+
+# -----------------------------------------------------------------------------
+# Document Settings
+# -----------------------------------------------------------------------------
+document:
+  format: "docx"
+  page_size: "letter"
+  margins:
+    top: 1.0
+    bottom: 1.0
+    left: 1.0
+    right: 1.0
+  
+  # Styles
+  styles:
+    title_size: 28
+    heading1_size: 18
+    heading2_size: 14
+    body_size: 11
+    caption_size: 10
+  
+  # Content
+  include:
+    title_page: true
+    table_of_contents: true
+    danger_zone_registry: true
+    equipment_checklist: true
+    references: true
+  
+  # Images
+  image_width: 5.5  # inches
+  max_images_per_page: 2
+
+# -----------------------------------------------------------------------------
+# Generation Modes
+# -----------------------------------------------------------------------------
+modes:
+  standard:
+    use_gemini_enhancement: false
+    images_per_step: 2
+    include_bailouts: false
+    include_danger_zones: false
+  
+  deep_research:
+    use_gemini_enhancement: true
+    images_per_step: 3
+    include_bailouts: false
+    include_danger_zones: true
+  
+  impeccable:
+    use_gemini_enhancement: true
+    images_per_step: 3
+    include_bailouts: true
+    include_danger_zones: true
+    include_measurements: true
+    include_trajectories: true
+    include_visual_descriptions: true

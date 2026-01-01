@@ -1,0 +1,29 @@
+{
+  "name": "unified-neurosurg-pipeline",
+  "version": "2.0.0",
+  "description": "Unified neurosurgical image scraping and chapter generation pipeline",
+  "main": "src/scraper/scraper.js",
+  "scripts": {
+    "start": "node scripts/generate_chapter.js",
+    "scrape": "node src/scraper/scraper.js",
+    "scrape:library": "node scripts/build_library.js",
+    "scrape:targeted": "node scripts/scrape_targeted.js",
+    "install-browser": "npx playwright install chromium",
+    "setup": "npm install && npx playwright install chromium"
+  },
+  "keywords": [
+    "neurosurgery",
+    "medical-imaging",
+    "scraper",
+    "document-generation",
+    "biomedclip",
+    "impeccable"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "playwright": "^1.40.0",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
+  }
+}

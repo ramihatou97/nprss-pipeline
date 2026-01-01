@@ -1,0 +1,70 @@
+# =============================================================================
+# Unified Pipeline - Python Dependencies
+# =============================================================================
+# Install: pip install -r requirements.txt
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Core LLM APIs
+# -----------------------------------------------------------------------------
+anthropic>=0.40.0              # Claude API
+google-generativeai>=0.3.0     # Gemini API
+openai>=1.0.0                  # Perplexity (OpenAI-compatible)
+
+# -----------------------------------------------------------------------------
+# Document Generation
+# -----------------------------------------------------------------------------
+python-docx>=0.8.11            # Word document creation
+Pillow>=10.0.0                 # Image processing
+PyMuPDF>=1.23.0                # PDF handling
+
+# -----------------------------------------------------------------------------
+# Vision-Language Models (BiomedCLIP)
+# -----------------------------------------------------------------------------
+torch>=2.0.0                   # PyTorch
+transformers>=4.35.0           # Hugging Face
+open_clip_torch>=2.23.0        # OpenCLIP (for BiomedCLIP)
+
+# -----------------------------------------------------------------------------
+# Image Processing & Quality
+# -----------------------------------------------------------------------------
+opencv-python>=4.8.0           # Image quality metrics
+imagehash>=4.3.1               # Perceptual hashing
+numpy>=1.24.0                  # Numerical operations
+scipy>=1.11.0                  # Scientific computing
+
+# -----------------------------------------------------------------------------
+# Database & Caching
+# -----------------------------------------------------------------------------
+aiosqlite>=0.19.0              # Async SQLite
+sqlite-vec>=0.0.1              # Vector similarity (if available)
+
+# -----------------------------------------------------------------------------
+# Async & HTTP
+# -----------------------------------------------------------------------------
+aiohttp>=3.9.0                 # Async HTTP client
+aiofiles>=23.2.0               # Async file operations
+httpx>=0.25.0                  # Modern HTTP client
+
+# -----------------------------------------------------------------------------
+# Configuration & Utilities
+# -----------------------------------------------------------------------------
+pyyaml>=6.0.0                  # YAML config loading
+pydantic>=2.5.0                # Data validation
+click>=8.1.0                   # CLI framework
+python-dotenv>=1.0.0           # Environment variables
+tenacity>=8.2.0                # Retry logic
+tqdm>=4.66.0                   # Progress bars
+rich>=13.0.0                   # Beautiful terminal output
+
+# -----------------------------------------------------------------------------
+# Web Interface
+# -----------------------------------------------------------------------------
+fastapi>=0.109.0               # Web framework
+uvicorn>=0.27.0                # ASGI server
+
+# -----------------------------------------------------------------------------
+# Development
+# -----------------------------------------------------------------------------
+pytest>=7.4.0
+pytest-asyncio>=0.21.0

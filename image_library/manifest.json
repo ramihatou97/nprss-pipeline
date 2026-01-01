@@ -1,0 +1,24 @@
+{
+  "built_at": "2025-12-30T21:19:37.605Z",
+  "mode": "quick",
+  "config": {
+    "atlasTopics": [
+      "pterional craniotomy"
+    ],
+    "pmcTopics": [
+      "circle of willis anatomy"
+    ],
+    "skipAtlases": false,
+    "skipRhoton": true,
+    "skipSketchfab": true,
+    "sketchfabMax": 10
+  },
+  "stats": {
+    "images": 31,
+    "pages": 0,
+    "models": 0,
+    "pdfs": 0,
+    "errors": 0
+  },
+  "elapsed_minutes": 0.6
+}
