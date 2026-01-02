@@ -43,9 +43,13 @@ from .sources.base import ImageSource, SourceManager
 from .sources.pmc import PMCSource
 from .sources.radiopaedia import RadiopaediaSource
 from .sources.web_search import WebSearchSource
+from .sources.wikimedia import WikimediaSource
+from .sources.sni import SNISource
+from .sources.openstax import OpenStaxSource
 from .processor import ImageProcessor, ProcessorConfig, ProcessedImage, DuplicateDetector
 from .library import NeurosurgicalLibrary, LibraryConfig
 from .index import ImageIndex
+from .filters import should_reject_text, classify_image_type
 
 from src.core.models import GenerationResult
 
@@ -53,49 +57,17 @@ logger = logging.getLogger(__name__)
 
 
 # =============================================================================
-# Caption-Based Figure Filtering (applies to ALL sources)
+# Caption-Based Figure Filtering (now in filters.py)
 # =============================================================================
 
-# Keywords that indicate non-medical figures (charts, flowcharts, tables, etc.)
-CAPTION_REJECTION_KEYWORDS = {
-    # Study design diagrams
-    "prisma", "consort", "strobe", "moose", "stard",
-    "flow chart", "flowchart", "flow diagram", "study flow",
-    "study design", "trial design", "selection process",
-    "inclusion criteria", "exclusion criteria",
-    "enrollment", "randomization", "allocation",
-    # Statistical visualizations
-    "forest plot", "funnel plot", "kaplan-meier", "kaplan meier",
-    "roc curve", "receiver operating", "survival curve", "survival analysis",
-    "meta-analysis", "meta analysis", "pooled analysis",
-    "odds ratio", "hazard ratio", "confidence interval",
-    # Data tables and charts
-    "bar chart", "bar graph", "pie chart", "histogram",
-    "scatter plot", "box plot", "boxplot", "violin plot",
-    "baseline characteristics", "demographics", "patient characteristics",
-    "clinical characteristics", "statistical analysis",
-    "case volume", "case acuity", "case types",
-    # Table indicators
-    "no. of cases", "number of cases", "no. of patients",
-    "mean time", "mean age", "median age",
-    "diagnosis and", "distribution of",
-    "summary of patient", "summary of cases",
-    "characteristics of patient", "characteristics of the study",
-    "time taken for", "number of cases according",
-    # COVID/pandemic specific (often off-topic)
-    "covid-19 cases", "pandemic timeline", "lockdown",
-    # Non-image figure types
-    "algorithm", "decision tree", "graphical abstract",
-    "timeline of", "schematic diagram",
-    "biorender", "created with biorender",
-    "outstanding questions", "key points", "highlights",
-    "author contributions", "conflict of interest",
-}
-
+# Keywords and filtering logic now centralized in filters.py
+# Import should_reject_text from filters module (done above)
 
 def should_reject_candidate(candidate: 'ImageCandidate') -> tuple:
     """
     Check if a candidate should be rejected based on caption/title content.
+
+    Uses centralized should_reject_text from filters module.
 
     Args:
         candidate: ImageCandidate to check
@@ -103,22 +75,14 @@ def should_reject_candidate(candidate: 'ImageCandidate') -> tuple:
     Returns:
         Tuple of (should_reject: bool, reason: Optional[str])
     """
-    # Combine title and caption for search
-    search_text = ""
-    if candidate.title:
-        search_text += candidate.title.lower() + " "
+    # Combine title and caption
+    text = ""
     if candidate.caption:
-        search_text += candidate.caption.lower()
+        text = candidate.caption
 
-    if not search_text.strip():
-        return False, None  # No text to filter on
+    label = candidate.title or ""
 
-    # Check rejection keywords
-    for keyword in CAPTION_REJECTION_KEYWORDS:
-        if keyword in search_text:
-            return True, f"caption keyword: {keyword}"
-
-    return False, None
+    return should_reject_text(text, label)
 
 
 # =============================================================================
@@ -321,10 +285,15 @@ class ImageOrchestrator:
         if self.config.enable_web_search:
             self._sources.append(WebSearchSource())
 
+        # New sources (always enabled for now)
+        self._sources.append(WikimediaSource())
+        self._sources.append(SNISource())
+        self._sources.append(OpenStaxSource())
+
         for source in self._sources:
             await source.initialize()
 
-        logger.info(f"Initialized {len(self._sources)} sources")
+        logger.info(f"Initialized {len(self._sources)} sources: {[s.get_source_type() for s in self._sources]}")
 
     async def _cleanup_sources(self) -> None:
         """Cleanup image sources."""

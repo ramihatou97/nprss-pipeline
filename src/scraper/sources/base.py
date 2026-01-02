@@ -14,8 +14,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any, Callable
 from enum import Enum
+from pathlib import Path
 
 from ..metadata import SearchTask, ImageCandidate
+from ..filters import should_reject_text, check_aspect_ratio, classify_image_type
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +117,9 @@ class SourceType(str, Enum):
     RADIOPAEDIA = "radiopaedia"
     GOOGLE = "google"
     BING = "bing"
+    WIKIMEDIA = "wikimedia"
+    SNI = "sni"
+    OPENSTAX = "openstax"
 
 
 @dataclass
@@ -136,7 +141,7 @@ class SourceConfig:
     """
     enabled: bool = True
     rate_limit: RateLimit = field(default_factory=RateLimit)
-    max_results_per_query: int = 20
+    max_results_per_query: int = 50
     timeout_seconds: float = 30.0
     min_image_width: int = 400
     min_image_height: int = 300
@@ -215,6 +220,7 @@ class ImageSource(ABC):
         self.rate_limiter = RateLimiter(self.config.rate_limit)
         self.stats = SourceStats()
         self._initialized = False
+        self.filters_enabled = True  # Master switch for filtering
 
     @abstractmethod
     async def search(self, task: SearchTask) -> List[ImageCandidate]:
@@ -257,6 +263,73 @@ class ImageSource(ABC):
         Called when source is no longer needed. Override if needed.
         """
         self._initialized = False
+
+    # -------------------------------------------------------------------------
+    # Filtering Hooks
+    # -------------------------------------------------------------------------
+
+    def _should_filter_candidate(self, candidate: ImageCandidate) -> bool:
+        """
+        Apply text-based filtering (Level 1). Returns True if should discard.
+
+        Checks caption and title for rejection keywords.
+
+        Args:
+            candidate: ImageCandidate to check
+
+        Returns:
+            True if candidate should be filtered out
+        """
+        if not self.filters_enabled:
+            return False
+
+        reject, reason = should_reject_text(
+            text=f"{candidate.title or ''} {candidate.caption or ''}",
+            label=candidate.title
+        )
+        if reject:
+            logger.debug(f"[{self.get_source_type()}] Filtered text: {reason}")
+            return True
+
+        return False
+
+    async def _validate_downloaded_image(self, filepath: Path) -> bool:
+        """
+        Apply visual/geometric filtering (Levels 2 & 3). Returns True if valid.
+
+        Checks aspect ratio and runs CLIP classification.
+
+        Args:
+            filepath: Path to downloaded image
+
+        Returns:
+            True if image passes validation
+        """
+        if not self.filters_enabled:
+            return True
+
+        try:
+            from PIL import Image
+            with Image.open(filepath) as img:
+                width, height = img.size
+
+            # Level 2: Aspect ratio check
+            valid_ratio, reason = check_aspect_ratio(width, height)
+            if not valid_ratio:
+                logger.debug(f"[{self.get_source_type()}] Filtered geometry: {reason}")
+                return False
+
+            # Level 3: CLIP classification
+            is_medical, conf, reason = classify_image_type(filepath)
+            if not is_medical:
+                logger.debug(f"[{self.get_source_type()}] Filtered visual: {reason}")
+                return False
+
+            return True
+
+        except Exception as e:
+            logger.warning(f"Validation failed for {filepath}: {e}")
+            return True  # Fail-open: accept on error
 
     async def search_batch(
         self,

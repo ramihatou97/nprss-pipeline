@@ -108,117 +108,12 @@ def _load_biomedclip():
 
 
 # =============================================================================
-# CLIP-based Image Type Classification
+# CLIP-based Image Type Classification (now in filters.py)
 # =============================================================================
 
-# Labels for classifying image types
-_MEDICAL_PHOTO_LABELS = [
-    "real photograph of open surgery with blood and tissue",
-    "intraoperative surgical field with retractors and instruments",
-    "CT scan or MRI showing brain anatomy in grayscale",
-    "anatomical cadaver dissection photograph",
-    "surgical photograph showing exposed bone and dura",
-    "medical imaging scan with patient anatomy visible",
-    "neurosurgery craniotomy with brain visible",
-    "endoscopic or microscopic surgical view",
-    "photograph of surgical instruments on blue sterile drape",
-    "real metal surgical tools craniotomy equipment photo",
-]
-
-_JUNK_IMAGE_LABELS = [
-    "text document page with paragraphs of words",
-    "data table spreadsheet with rows and columns of numbers",
-    "flowchart diagram with boxes arrows and connecting lines",
-    "bar graph or pie chart showing statistics data",
-    "person headshot portrait photograph of face",
-    "colorful cartoon illustration graphical abstract",
-    "scientific infographic with icons and text labels",
-    "schematic drawing diagram not a photograph",
-    "vector graphics illustration with flat colors",
-    "author photo or profile picture",
-    "medical infographic with brain illustration and icons in circles",
-    "cartoon drawing of surgical equipment and brain anatomy",
-    "clean white background with medical icons arranged in circle",
-]
-
-_cached_label_embeddings = None
-
-
-def classify_image_type(image_path: Path, threshold: float = -0.04) -> Tuple[bool, float, str]:
-    """
-    Classify whether an image is a medical photograph or junk (text/diagram/chart).
-
-    Uses BiomedCLIP to compare image against medical vs junk labels.
-
-    Args:
-        image_path: Path to image file
-        threshold: Minimum difference to consider as medical (default 0.1)
-
-    Returns:
-        Tuple of (is_medical: bool, confidence: float, reason: str)
-    """
-    global _cached_label_embeddings
-
-    model, preprocess = _load_biomedclip()
-    if model is None:
-        return True, 0.0, "CLIP unavailable"
-
-    torch = _get_torch()
-    if torch is False:
-        return True, 0.0, "torch unavailable"
-
-    try:
-        import open_clip
-
-        device = next(model.parameters()).device
-        Image = _get_pil()
-
-        # Load and preprocess image
-        img = Image.open(image_path).convert("RGB")
-        img_tensor = preprocess(img).unsqueeze(0).to(device)
-
-        # Compute label embeddings (cached)
-        if _cached_label_embeddings is None:
-            tokenizer = open_clip.get_tokenizer('hf-hub:microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224')
-
-            all_labels = _MEDICAL_PHOTO_LABELS + _JUNK_IMAGE_LABELS
-            text_tokens = tokenizer(all_labels).to(device)
-
-            with torch.no_grad():
-                text_features = model.encode_text(text_tokens)
-                text_features = text_features / text_features.norm(dim=-1, keepdim=True)
-
-            _cached_label_embeddings = text_features
-
-        # Compute image embedding
-        with torch.no_grad():
-            img_features = model.encode_image(img_tensor)
-            img_features = img_features / img_features.norm(dim=-1, keepdim=True)
-
-        # Compute similarities
-        similarities = (img_features @ _cached_label_embeddings.T).squeeze(0).cpu().numpy()
-
-        # Average scores for medical vs junk
-        n_medical = len(_MEDICAL_PHOTO_LABELS)
-        medical_score = float(similarities[:n_medical].mean())
-        junk_score = float(similarities[n_medical:].mean())
-
-        # Decision
-        diff = medical_score - junk_score
-        is_medical = diff > -threshold  # Allow slight negative (junk slightly higher)
-
-        if is_medical:
-            reason = f"medical={medical_score:.2f} > junk={junk_score:.2f}"
-        else:
-            # Find which junk label scored highest
-            junk_idx = int(similarities[n_medical:].argmax())
-            reason = f"junk={junk_score:.2f} > medical={medical_score:.2f} ({_JUNK_IMAGE_LABELS[junk_idx]})"
-
-        return is_medical, diff, reason
-
-    except Exception as e:
-        logger.debug(f"Image classification failed: {e}")
-        return True, 0.0, f"error: {e}"
+# Import classify_image_type from centralized filters module
+# This maintains backward compatibility for existing code that imports from processor
+from .filters import classify_image_type
 
 
 # =============================================================================

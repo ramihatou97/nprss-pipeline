@@ -21,6 +21,7 @@ from urllib.parse import quote_plus
 
 from .base import ImageSource, SourceConfig, RateLimit
 from ..metadata import SearchTask, ImageCandidate
+from ..filters import should_reject_text
 
 logger = logging.getLogger(__name__)
 
@@ -103,7 +104,7 @@ def get_pmc_config(api_key: Optional[str] = None) -> SourceConfig:
             cooldown_seconds=60.0,
             retry_after_429=120.0
         ),
-        max_results_per_query=20,
+        max_results_per_query=50,
         timeout_seconds=30.0,
         min_image_width=400,
         min_image_height=300,
@@ -326,7 +327,7 @@ class PMCSource(ImageSource):
         params = {
             "db": "pmc",
             "term": query,
-            "retmax": 10,
+            "retmax": 25,
             "retmode": "json",
             "sort": "relevance"
         }
@@ -498,8 +499,7 @@ class PMCSource(ImageSource):
         """
         Determine if a figure should be rejected based on caption/label filtering.
 
-        Filters out non-medical figures like PRISMA diagrams, flowcharts,
-        data tables, and statistical charts.
+        Uses centralized should_reject_text from filters module.
 
         Args:
             label: Figure label (e.g., "Figure 1", "PRISMA Flow Diagram")
@@ -511,26 +511,8 @@ class PMCSource(ImageSource):
         if not self.filter_config.enabled:
             return False, None
 
-        # Combine label and caption for keyword search
-        search_text = ""
-        if label:
-            search_text += label.lower() + " "
-        if caption:
-            search_text += caption.lower()
-
-        # Check rejection keywords
-        for keyword in self.filter_config.rejection_keywords:
-            if keyword in search_text:
-                return True, f"keyword: {keyword}"
-
-        # Check label patterns (e.g., "Table 1", "Supplementary Figure")
-        if label:
-            label_lower = label.lower().strip()
-            for pattern in self._rejection_patterns:
-                if pattern.match(label_lower):
-                    return True, f"pattern: {pattern.pattern}"
-
-        return False, None
+        # Use centralized filtering from filters module
+        return should_reject_text(caption or "", label or "")
 
     def _log_filter_decision(
         self,
